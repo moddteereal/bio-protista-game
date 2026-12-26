@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ชาเย็นชีวะ: อาณาจักรโพรทิสตา (Protista Heads Up!)</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Prompt และ Sarabun จาก Google Fonts เพื่อให้อ่านง่าย ชัดเจน -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        bio: {
+                            50: '#f0fdf9',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* พื้นหลังลายตารางห้องแล็บเบาๆ */
+        .lab-bg {
+            background-color: #f0fdf9;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(20, 184, 166, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.15) 0px, transparent 50%),
+                linear-gradient(to right, rgba(13, 148, 136, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(13, 148, 136, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        /* แอนิเมชันเด้ง */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            60% { transform: scale(1.04); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* แอนิเมชันแฟลชสีตอนตอบถูก/ข้าม */
+        .state-transition {
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        /* ซ่อน scrollbar แต่ยังเลื่อนได้ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* สไตล์ปุ่มนูนมีมิติ */
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* ล็อกการเลือกข้อความระหว่างเล่น */
+        .select-none-all {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+    </style>
+</head>
+<body class="lab-bg min-h-screen text-slate-800 flex flex-col">
+
+    <!-- แถบเครื่องมือด้านบน (แสดงในหน้าหลักและหน้าสรุปผล) -->
+    <header id="top-bar" class="w-full max-w-5xl mx-auto px-4 py-3 flex items-center justify-between z-20">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-white shadow-md">
+                <!-- ไอคอนกล้องจุลทรรศน์/เซลล์ (Inline SVG) -->
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="10" cy="10" r="2.5" fill="currentColor" opacity="0.5" />
+                    <circle cx="15" cy="14" r="1.5" fill="currentColor" opacity="0.5" />
+                    <path d="M12 3v-1M12 22v-1M3 12H2M22 12h-1" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-lg sm:text-xl leading-none bg-gradient-to-r from-emerald-700 to-sky-700 bg-clip-text text-transparent">
+                    ชาเย็นชีวะ
+                </h1>
+                <p class="text-[11px] font-semibold text-teal-600 tracking-wide">อาณาจักรโพรทิสตา</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- ปุ่มเปิด/ปิดเสียง -->
+            <button id="btn-sound" onclick="toggleSound()" title="เปิด/ปิดเสียง" class="p-2.5 rounded-xl bg-white/90 hover:bg-white text-teal-700 shadow-sm border border-teal-100 transition active:scale-95">
+                <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z" />
+                </svg>
+                <svg id="icon-sound-off" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+
+            <!-- ปุ่มโหมดเต็มหน้าจอ -->
+            <button id="btn-fullscreen" onclick="toggleFullscreen()" title="เต็มหน้าจอ" class="p-2.5 rounded-xl bg-white/90 hover:bg-white text-teal-700 shadow-sm border border-teal-100 transition active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <main class="flex-1 flex flex-col w-full max-w-5xl mx-auto px-4 pb-8 justify-center">
+
+        <!-- ==================== 1. หน้าแรก (HOME VIEW) ==================== -->
+        <section id="view-home" class="w-full animate-pop">
+            <div class="text-center mb-6 sm:mb-8">
+                <span class="inline-block px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs sm:text-sm font-bold mb-3 border border-teal-200">
+                    🧬 เกมทบทวนบทเรียนชีววิทยา เล่นได้ 24 ชม.
+                </span>
+                <h2 class="text-3xl sm:text-5xl font-extrabold text-slate-800 tracking-tight mb-2">
+                    อาณาจักร<span class="text-emerald-600">โพรทิสตา</span>
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto">
+                    สนุกกับเพื่อนๆ ได้ทั้งในห้องเรียนและนอกเวลา! เลือกโหมดที่ต้องการเล่นด้านล่างได้เลย
+                </p>
+            </div>
+
+            <!-- การ์ดเลือก 2 โหมดหลัก -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                
+                <!-- การ์ดโหมด 1: คำศัพท์ (ชาเย็น) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl shadow-emerald-900/5 border-2 border-emerald-100 flex flex-col justify-between hover:border-emerald-300 transition">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">
+                                📱
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                                37 คำศัพท์
+                            </span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-slate-800 mb-2">1. โหมดคำศัพท์ (ชาเย็น)</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            นำมือถือวางไว้ที่หน้าผากหันจอออกให้เพื่อนใบ้ <strong>(ห้ามพูดคำบนจอ!)</strong><br>
+                            • <span class="text-emerald-600 font-bold">คว่ำจอลง</span> = ตอบถูก (+1 คะแนน)<br>
+                            • <span class="text-amber-600 font-bold">หงายจอขึ้น</span> = ข้าม<br>
+                            <span class="text-xs text-slate-500">*มีปุ่มกดซ้าย-ขวาสำรองหากเล่นบนคอมพิวเตอร์</span>
+                        </p>
+
+                        <!-- ตัวเลือกตั้งค่าเวลา -->
+                        <div class="mb-5">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">ตั้งค่าเวลาเล่น</label>
+                            <div class="grid grid-cols-3 gap-2" id="vocab-time-options">
+                                <button type="button" onclick="selectVocabTime(60, this)" class="vocab-time-btn py-2 rounded-xl text-sm font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">60 วิ</button>
+                                <button type="button" onclick="selectVocabTime(90, this)" class="vocab-time-btn py-2 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition">90 วิ</button>
+                                <button type="button" onclick="selectVocabTime(120, this)" class="vocab-time-btn py-2 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition">120 วิ</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="prepareVocabGame()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-extrabold text-lg flex items-center justify-center gap-2">
+                        <span>เริ่มเล่นโหมดคำศัพท์</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    </button>
+                </div>
+
+                <!-- การ์ดโหมด 2: คำถาม (Quiz) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl shadow-sky-900/5 border-2 border-sky-100 flex flex-col justify-between hover:border-sky-300 transition">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl">
+                                ❓
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold">
+                                18 คำถาม
+                            </span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-slate-800 mb-2">2. โหมดคำถาม (Quiz)</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            สุ่มคำถามความยาก-ง่ายปะปนกัน ให้คนอื่นอ่านถามเพื่อให้ผู้เล่นตอบ สามารถเช็คเฉลยได้ทันที หรือดู<strong>สรุปเฉลยครบทุกข้อเมื่อจบเกม</strong>เพื่อทบทวนความรู้
+                        </p>
+
+                        <!-- ตัวเลือกจำนวนข้อ -->
+                        <div class="mb-5">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">จำนวนข้อที่เล่น</label>
+                            <div class="grid grid-cols-3 gap-2" id="quiz-count-options">
+                                <button type="button" onclick="selectQuizCount(5, this)" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition">5 ข้อ</button>
+                                <button type="button" onclick="selectQuizCount(10, this)" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border-2 border-sky-500 bg-sky-50 text-sky-700 transition">10 ข้อ</button>
+                                <button type="button" onclick="selectQuizCount(18, this)" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition">ทั้งหมด 18</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="startQuizGame()" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white font-extrabold text-lg flex items-center justify-center gap-2">
+                        <span>เริ่มเล่นโหมดคำถาม</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- หมายเหตุการใช้งาน -->
+            <p class="text-center text-xs text-slate-500 mt-6">
+                💡 แนะนำ: สำหรับมือถือ สามารถกดปุ่ม <strong>เต็มหน้าจอ</strong> มุมขวาบน และเปิดหมุนจอแนวนอนเพื่อเล่นโหมดชาเย็นได้ถนัดยิ่งขึ้น
+            </p>
+        </section>
+
+        <!-- ==================== 2. หน้าคำนับถอยหลัง (COUNTDOWN VIEW) ==================== -->
+        <section id="view-countdown" class="hidden fixed inset-0 z-50 bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex flex-col items-center justify-center p-6 select-none-all">
+            <p class="text-xl sm:text-2xl font-bold text-emerald-100 mb-4 text-center">
+                นำโทรศัพท์วางบนหน้าผาก หันจอออกให้เพื่อนเห็น!
+            </p>
+            <div id="countdown-number" class="text-8xl sm:text-9xl font-extrabold animate-pop">3</div>
+            <p class="text-sm sm:text-base text-emerald-200 mt-6 text-center">
+                คว่ำจอลง = ถูก &nbsp;|&nbsp; หงายจอขึ้น = ข้าม
+            </p>
+            <button onclick="cancelVocabGame()" class="mt-8 px-6 py-2 rounded-full bg-white/20 hover:bg-white/30 text-sm font-bold transition">
+                ยกเลิก
+            </button>
+        </section>
+
+        <!-- ==================== 3. หน้าเล่นโหมดคำศัพท์ (VOCAB GAME VIEW) ==================== -->
+        <section id="view-vocab-game" class="hidden fixed inset-0 z-40 bg-sky-500 text-white flex flex-col select-none-all state-transition">
+            <!-- แถบสถานะด้านบน -->
+            <div class="flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4 bg-black/15">
+                <button onclick="endVocabGame()" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-sm font-bold flex items-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    จบเกม
+                </button>
+                <div class="flex items-center gap-2 bg-white/20 px-4 py-1 rounded-full font-extrabold text-xl sm:text-2xl">
+                    <span>⏱️</span>
+                    <span id="vocab-timer">60</span>
+                </div>
+                <div class="flex items-center gap-2 bg-emerald-900/30 px-4 py-1 rounded-full font-extrabold text-lg sm:text-xl">
+                    <span>✅</span>
+                    <span id="vocab-score">0</span>
+                </div>
+            </div>
+
+            <!-- พื้นที่หลักแสดงคำศัพท์ + ปุ่มกดสำรองซ้าย-ขวา -->
+            <div class="flex-1 flex relative items-center justify-center overflow-hidden">
+                
+                <!-- ปุ่มสำรองฝั่งซ้าย: ข้าม -->
+                <button onclick="handleVocabAction('skip')" class="h-full w-1/4 sm:w-1/5 absolute left-0 top-0 flex flex-col items-center justify-center bg-black/5 hover:bg-amber-500/40 active:bg-amber-500/60 transition z-10 border-r border-white/10">
+                    <span class="text-3xl sm:text-4xl mb-1">⏭️</span>
+                    <span class="font-extrabold text-sm sm:text-lg tracking-wide">ข้าม</span>
+                    <span class="text-[10px] sm:text-xs opacity-75 hidden sm:block">(หงายจอขึ้น)</span>
+                </button>
+
+                <!-- คำศัพท์ตรงกลาง -->
+                <div class="px-16 sm:px-32 text-center w-full z-0">
+                    <div id="vocab-feedback-label" class="text-lg sm:text-2xl font-extrabold uppercase tracking-widest mb-2 opacity-0 transition-opacity">
+                        ถูกต้อง!
+                    </div>
+                    <h2 id="vocab-word-main" class="text-4xl sm:text-6xl md:text-7xl font-extrabold leading-tight drop-shadow-md break-words">
+                        Diplomonads
+                    </h2>
+                    <p id="vocab-word-sub" class="text-xl sm:text-3xl md:text-4xl font-semibold text-white/90 mt-2 sm:mt-4 drop-shadow">
+                        (ดิโพลโมแนด)
+                    </p>
+                </div>
+
+                <!-- ปุ่มสำรองฝั่งขวา: ถูก -->
+                <button onclick="handleVocabAction('correct')" class="h-full w-1/4 sm:w-1/5 absolute right-0 top-0 flex flex-col items-center justify-center bg-black/5 hover:bg-emerald-500/40 active:bg-emerald-500/60 transition z-10 border-l border-white/10">
+                    <span class="text-3xl sm:text-4xl mb-1">✅</span>
+                    <span class="font-extrabold text-sm sm:text-lg tracking-wide">ถูกต้อง</span>
+                    <span class="text-[10px] sm:text-xs opacity-75 hidden sm:block">(คว่ำจอลง)</span>
+                </button>
+            </div>
+
+            <!-- สถานะเซนเซอร์ด้านล่าง -->
+            <div class="py-2 text-center text-xs sm:text-sm bg-black/10 font-medium">
+                <span id="sensor-status">📱 เซนเซอร์พร้อมใช้งาน (หรือแตะปุ่มซ้าย/ขวาได้)</span>
+            </div>
+        </section>
+
+        <!-- ==================== 4. หน้าเล่นโหมดคำถาม (QUIZ GAME VIEW) ==================== -->
+        <section id="view-quiz-game" class="hidden w-full max-w-3xl mx-auto animate-pop">
+            <!-- แถบความคืบหน้า -->
+            <div class="flex items-center justify-between mb-3">
+                <button onclick="goHome()" class="text-sm font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    กลับหน้าหลัก
+                </button>
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 font-bold text-sm">
+                        ข้อที่ <span id="quiz-progress-text">1 / 10</span>
+                    </span>
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-sm">
+                        คะแนน: <span id="quiz-score-live">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-5">
+                <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-300" style="width: 10%;"></div>
+            </div>
+
+            <!-- การ์ดคำถาม -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-900/5 border-2 border-slate-100 mb-5">
+                <span class="inline-block px-3 py-1 rounded-lg bg-teal-50 text-teal-700 font-bold text-xs mb-4">
+                    คำถามชีววิทยา • อาณาจักรโพรทิสตา
+                </span>
+                <h2 id="quiz-question-text" class="text-xl sm:text-2xl md:text-3xl font-bold text-slate-800 leading-snug mb-6">
+                    กำลังโหลดคำถาม...
+                </h2>
+
+                <!-- กล่องแสดงเฉลย (ซ่อนไว้ก่อน กดดูได้) -->
+                <div id="quiz-answer-box" class="hidden rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 sm:p-5 mb-4 animate-pop">
+                    <p class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1">เฉลยคำตอบ</p>
+                    <p id="quiz-answer-text" class="text-lg sm:text-xl font-bold text-emerald-900 leading-relaxed"></p>
+                </div>
+
+                <button id="btn-show-answer" onclick="toggleQuizAnswer()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>ดูเฉลยทันที (เช็คคำตอบ)</span>
+                </button>
+            </div>
+
+            <!-- ปุ่มบันทึกผลข้อนี้ -->
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="answerQuiz(false)" class="btn-3d py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-lg sm:text-xl flex items-center justify-center gap-2">
+                    <span>ข้าม / ผิด</span>
+                </button>
+                <button onclick="answerQuiz(true)" class="btn-3d py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg sm:text-xl flex items-center justify-center gap-2">
+                    <span>ตอบถูก (+1)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 5. หน้าสรุปผล (SUMMARY VIEW) ==================== -->
+        <section id="view-summary" class="hidden w-full max-w-3xl mx-auto animate-pop">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-900/5 border-2 border-slate-100 text-center mb-6">
+                <span class="text-5xl block mb-2">🎉</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-1">สรุปผลการเล่น</h2>
+                <p id="summary-subtitle" class="text-slate-500 text-sm mb-4">โหมดคำศัพท์</p>
+                
+                <div class="inline-flex items-baseline gap-2 bg-gradient-to-r from-emerald-50 to-sky-50 px-8 py-4 rounded-2xl border border-teal-100 mb-6">
+                    <span class="text-5xl sm:text-6xl font-extrabold text-emerald-600" id="summary-score">0</span>
+                    <span class="text-xl font-bold text-slate-500" id="summary-total">คะแนน</span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-play-again" onclick="playAgain()" class="btn-3d px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-base flex items-center gap-2">
+                        <span>เล่นอีกครั้ง</span>
+                    </button>
+                    <button onclick="goHome()" class="btn-3d px-6 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-base">
+                        กลับหน้าหลัก
+                    </button>
+                </div>
+            </div>
+
+            <!-- รายการทบทวนคำศัพท์ หรือ เฉลยคำถาม -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-lg border border-slate-100">
+                <h3 id="summary-list-title" class="text-lg font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+                    <span>📋</span> รายการคำศัพท์ที่เล่นไป
+                </h3>
+                <div id="summary-list-container" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+                    <!-- เติมข้อมูลด้วย JavaScript -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==================== ฐานข้อมูลคำศัพท์ (37 คำ) ====================
+        const VOCAB_DATA = [
+            { en: "Diplomonads", th: "ดิโพลโมแนด" },
+            { en: "Parabasalids", th: "พาราบาซาลิด" },
+            { en: "Euglena", th: "ยูกลีนา" },
+            { en: "Trypanosoma", th: "ทริปพาโนโซม" },
+            { en: "Dinoflagellate", th: "ไดโนแฟลเจลเลต" },
+            { en: "Apicomplexa", th: "เอพิคอมเพล็กซา" },
+            { en: "Ciliate", th: "ซิลิเอต" },
+            { en: "Brown algae", th: "สาหร่ายสีน้ำตาล" },
+            { en: "Kelp", th: "สาหร่ายเคลป์" },
+            { en: "Sargassum sp.", th: "สาหร่ายทุ่น" },
+            { en: "Laminaria sp.", th: "สาหร่ายลามินาเรีย" },
+            { en: "Padina sp.", th: "พาไดนา" },
+            { en: "Fucus sp.", th: "ฟิวกัส" },
+            { en: "Diatom", th: "ไดอะตอม" },
+            { en: "Rhodophyta", th: "โรโดไฟตา / สาหร่ายสีแดง" },
+            { en: "Porphyra sp.", th: "พอร์ไฟรา / จีฉ่าย" },
+            { en: "Gracilaria sp.", th: "กราซิลาเรีย / สาหร่ายผมนาง" },
+            { en: "Chlorophyta", th: "คลอโรไฟตา / สาหร่ายสีเขียว" },
+            { en: "Chlorella sp.", th: "คลอเรลลา" },
+            { en: "Spirogyra sp.", th: "สไปโรไจรา" },
+            { en: "Chara sp.", th: "สาหร่ายไฟ" },
+            { en: "Mycetozoa", th: "ไมซีโทซัว / ราเมือก (Slime molds)" },
+            { en: "Plasmodial slime molds", th: "ราเมือกชนิดพลาสโมเดียม" },
+            { en: "Cellular slime molds", th: "ราเมือกชนิดเซลลูลาร์" },
+            { en: "Stemonitis sp.", th: "สเตโมนิทิส" },
+            { en: "Physarum sp.", th: "ไฟซาลัม" },
+            { en: "Flagella", th: "แฟลเจลลา" },
+            { en: "Mutualism", th: "ภาวะพึ่งพากัน" },
+            { en: "Plasmodium", th: "พลาสโมเดียม" },
+            { en: "Malaria", th: "โรคมาลาเรีย" },
+            { en: "Anopheles", th: "ยุงก้นปล่อง" },
+            { en: "Cilia", th: "ซิเลีย" },
+            { en: "Paramecium", th: "พารามีเซียม" },
+            { en: "Decomposer", th: "ผู้ย่อยสลาย" },
+            { en: "Pseudopodium", th: "ซูโดโปเดียม / ขาเทียม" },
+            { en: "Rhizopoda", th: "ไรโซโพดา" },
+            { en: "sp. = species", th: "สปีชีส์" }
+        ];
+
+        // ==================== ฐานข้อมูลคำถาม (18 ข้อ) ====================
+        const QUIZ_DATA = [
+            {
+                q: "โพรทิสต์ที่ไม่มีไมโทคอนเดรียที่ทำงานสมบูรณ์แต่มีไมโทโซม (Mitosome) มีแฟลเจลลาหลายเส้น และมีนิวเคลียส 2 อัน คือกลุ่มใด",
+                a: "Diplomonadida / Diplomonads (กลุ่มไดโพลโมแนด)"
+            },
+            {
+                q: "โครงสร้างยื่นออกจากไซโทพลาสซึมที่ใช้ในการเคลื่อนที่และโอบล้อมจับอาหารแบบฟาโกไซโทซิส (Phagocytosis) ของอะมีบา (Amoeba) เรียกว่าอะไร",
+                a: "ซูโดโปเดีย (Pseudopodia) หรือขาเทียม"
+            },
+            {
+                q: "โพรทิสต์กลุ่มใดที่มักอาศัยแบบภาวะพึ่งพากัน (Mutualism) อยู่ภายในเนื้อเยื่อของปะการังสร้างแนวปะการัง (Zooxanthellae) และช่วยส่งสารอาหารจากการสังเคราะห์แสงให้ปะการัง",
+                a: "ไดโนแฟลเจลเลต (Dinoflagellates)"
+            },
+            {
+                q: "โพรโทซัวในสกุล Plasmodium ที่มียุงก้นปล่องเพศเมียเป็นพาหะ ก่อให้เกิดโรคติดต่อในมนุษย์ชื่อว่าอะไร",
+                a: "โรคไข้มาลาเรีย (Malaria)"
+            },
+            {
+                q: "หากย้ายพารามีเซียมที่อาศัยอยู่ในน้ำจืดไปไว้ในสารละลายไฮเพอร์โทนิก (Hypertonic solution) ที่มีความเข้มข้นของตัวถูกละลายสูงกว่าภายในเซลล์ อัตราการบีบตัวขับน้ำออกของคอนแทรกไทล์แวคิวโอล (Contractile vacuole) จะเปลี่ยนแปลงอย่างไร",
+                a: "ลดลงหรือช้าลง"
+            },
+            {
+                q: "สิ่งมีชีวิตในกลุ่มเอพิคอมเพล็กซา (Apicomplexa) เช่น Plasmodium มีกลุ่มโครงสร้างพิเศษที่ปลายเซลล์เพื่อช่วยเจาะเข้าสู่เซลล์โฮสต์ โครงสร้างนั้นมีชื่อว่าอะไร",
+                a: "เอพิคัลคอมเพล็กซ์ (Apical complex)"
+            },
+            {
+                q: "สาหร่ายเซลล์เดียวที่มีผนังเซลล์ซิลิกา (Silica) ประกบกันคล้ายกล่องหรือฝาชี และซากทับถมกลายเป็นไดอะตอมไมต์ (Diatomaceous earth) คือสิ่งมีชีวิตกลุ่มใด",
+                a: "ไดอะตอม (Diatoms)"
+            },
+            {
+                q: "เซลล์ของพารามีเซียมมีนิวเคลียส 2 ชนิดที่มีหน้าที่ต่างกัน นิวเคลียสขนาดใหญ่ที่ควบคุมเมแทบอลิซึมและการทำงานทั่วไปของเซลล์เรียกว่าอะไร",
+                a: "แมโครนิวเคลียส (Macronucleus)"
+            },
+            {
+                q: "ไดอะตอมบางชนิดที่อาศัยบนพื้นผิวใต้น้ำ (Benthic diatoms) สามารถเคลื่อนที่แบบไถลไปบนพื้นผิวได้โดยไม่มีแฟลเจลลาหรือซิเลีย กลไกนี้ต้องอาศัยการหลั่งสารเมือกผ่านร่องบนเปลือกซิลิกาที่เรียกว่าอะไร",
+                a: "ราฟี (Raphe)"
+            },
+            {
+                q: "เหตุใด Euglena จึงมักถูกกล่าวถึงในบทเรียนเบื้องต้นว่ามีลักษณะคล้ายทั้งพืชและสัตว์",
+                a: "มีคลอโรฟิลล์สังเคราะห์แสงได้คล้ายพืช แต่สามารถรับสารอาหารแบบเฮเทอโรโทรฟ (Heterotroph) ได้เมื่ออยู่ในที่มืดหรือไม่มีแสงคล้ายสัตว์ และไม่มีผนังเซลล์แข็งแบบพืช"
+            },
+            {
+                q: "พารามีเซียม (Paramecium) เคลื่อนที่โดยอาศัยโครงสร้างสั้นๆ จำนวนมากที่ปกคลุมอยู่รอบเซลล์ เรียกว่าอะไร",
+                a: "ซิเลีย (Cilia)"
+            },
+            {
+                q: "ราน้ำหรือโอโอไมซีต (Oomycetes) เคยถูกจัดรวมไว้ในอาณาจักรฟังไจในอดีต แต่ปัจจุบันจัดอยู่ในอาณาจักรโพรทิสตา (สาย Stramenopila) ด้วยเหตุผลสำคัญประการหนึ่งคือผนังเซลล์มีสารใดเป็นองค์ประกอบหลักแทนไคทิน (Chitin)",
+                a: "เซลลูโลส (Cellulose)"
+            },
+            {
+                q: "รงควัตถุสีแดงที่ช่วยให้สาหร่ายสีแดง (Red algae) ดูดซับแสงสีน้ำเงินและสีเขียวที่ส่องลงไปได้ลึกในทะเล และเป็นชื่อที่พบบ่อยในตำราชีววิทยาคือรงควัตถุใด",
+                a: "ไฟโคอีริทริน (Phycoerythrin)"
+            },
+            {
+                q: "ในวงชีวิตของราเมือกแบบพลาสโมเดียม (Plasmodial slime molds) เมื่อสภาวะแวดล้อมไม่เหมาะสม เช่น ขาดแคลนอาหารหรือความชื้น เซลล์รวมร่างขนาดใหญ่หลายนิวเคลียสจะสร้างโครงสร้างสืบพันธุ์ที่ตั้งชูขึ้นเพื่อสร้างและปล่อยสปอร์ โครงสร้างนั้นเรียกว่าอะไร",
+                a: "ฟรุตติงบอดี (Fruiting body) หรือสปอแรงเจียม (Sporangium)"
+            },
+            {
+                q: "ปรากฏการณ์น้ำทะเลเปลี่ยนสีหรือบลูมของสาหร่าย (Algal bloom / Red tide) ที่เกิดจากไดโนแฟลเจลเลตบางชนิด ก่อผลเสียต่อสัตว์น้ำในระบบนิเวศอย่างไรบ้าง (ตอบอย่างน้อย 1 ประเด็นหลัก)",
+                a: "สร้างสารพิษสะสมในห่วงโซ่อาหาร/ทำลายระบบประสาทหรือทำอันตรายต่อสัตว์น้ำและผู้บริโภค และเมื่อสาหร่ายตายจำนวนมาก แบคทีเรียผู้ย่อยสลายจะใช้ออกซิเจนจนน้ำขาดออกซิเจน (Hypoxia / Fish kill)"
+            },
+            {
+                q: "ลักษณะพื้นฐานทางโครงสร้างเซลล์ที่พบในสิ่งมีชีวิตทุกชนิดในอาณาจักรโพรทิสตา และใช้แยกออกจากอาณาจักรมอเนอรา (แบคทีเรีย) ได้ทันทีคือ",
+                a: "เป็นเซลล์ยูคาริโอตที่มีเยื่อหุ้มนิวเคลียส (และออร์แกเนลล์ที่มีเยื่อหุ้ม)"
+            },
+            {
+                q: "สาหร่ายสีน้ำตาลขนาดใหญ่ เช่น เคลป์ (Kelp) มีสารอาหารสะสมหลักในเซลล์เป็นคาร์โบไฮเดรตกลุ่มใด และมีสารสกัดจากผนังเซลล์ที่ใช้ประโยชน์ในอุตสาหกรรมอาหาร/เครื่องสำอางชื่อว่าอะไร",
+                a: "สารอาหารสะสมคือลามินาริน (Laminarin) และ/หรือแมนนิทอล (Mannitol) ส่วนสารที่ผนังเซลล์/สกัดได้คือกรดแอลจินิก (Alginic acid) หรือแอลจิเนต (Alginate)"
+            },
+            {
+                q: "โพรโทซัวกลุ่มแฟลเจลเลตในสกุล Trypanosoma (กลุ่ม Kinetoplastids) ที่เป็นสาเหตุของโรคเหงาหลับแอฟริกัน (African sleeping sickness) ถูกถ่ายทอดสู่คนโดยแมลงพาหะชนิดใด",
+                a: "แมลงวันเซ็ตซี (Tsetse fly)"
+            }
+        ];
+
+        // ==================== ตัวแปรสถานะเกม ====================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        let lastMode = 'vocab'; // 'vocab' หรือ 'quiz'
+        let vocabDuration = 60;
+        let quizCount = 10;
+
+        // สถานะโหมดคำศัพท์
+        let vocabQueue = [];
+        let vocabCurrentIndex = 0;
+        let vocabScore = 0;
+        let vocabHistory = []; // { en, th, status: 'correct' | 'skip' }
+        let vocabTimeLeft = 60;
+        let vocabTimerInterval = null;
+        let countdownInterval = null;
+        let vocabActive = false;
+        let actionLock = false; // ป้องกันการกดเบิ้ล / Debounce
+        let tiltNeutral = true; // ต้องกลับมาตรงกลางก่อนนับคำใหม่
+
+        // สถานะโหมดคำถาม
+        let quizQueue = [];
+        let quizCurrentIndex = 0;
+        let quizScore = 0;
+        let quizHistory = []; // { q, a, correct: boolean }
+
+        // ==================== ระบบเสียง (Web Audio API) ====================
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, duration, type = 'sine', vol = 0.2) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function sfxCorrect() {
+            playTone(587.33, 0.12, 'triangle', 0.22); // D5
+            setTimeout(() => playTone(880, 0.22, 'triangle', 0.25), 90); // A5
+        }
+
+        function sfxSkip() {
+            playTone(300, 0.15, 'sawtooth', 0.12);
+            setTimeout(() => playTone(220, 0.2, 'sawtooth', 0.12), 100);
+        }
+
+        function sfxBeep() {
+            playTone(660, 0.12, 'sine', 0.18);
+        }
+
+        function sfxGo() {
+            playTone(880, 0.35, 'triangle', 0.25);
+        }
+
+        function sfxEnd() {
+            playTone(523.25, 0.15, 'triangle', 0.2);
+            setTimeout(() => playTone(659.25, 0.15, 'triangle', 0.2), 140);
+            setTimeout(() => playTone(783.99, 0.35, 'triangle', 0.22), 280);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            if (soundEnabled) sfxBeep();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        }
+
+        // ==================== ฟังก์ชันช่วยจัดการหน้าจอ ====================
+        function showView(viewId) {
+            const views = ['view-home', 'view-countdown', 'view-vocab-game', 'view-quiz-game', 'view-summary'];
+            views.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+
+            const topBar = document.getElementById('top-bar');
+            if (viewId === 'view-vocab-game' || viewId === 'view-countdown') {
+                topBar.classList.add('hidden');
+            } else {
+                topBar.classList.remove('hidden');
+            }
+        }
+
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function goHome() {
+            clearInterval(vocabTimerInterval);
+            clearInterval(countdownInterval);
+            vocabActive = false;
+            window.removeEventListener('deviceorientation', handleDeviceOrientation);
+            showView('view-home');
+        }
+
+        function playAgain() {
+            if (lastMode === 'vocab') {
+                prepareVocabGame();
+            } else {
+                startQuizGame();
+            }
+        }
+
+        // ==================== ตั้งค่าจากหน้าแรก ====================
+        function selectVocabTime(seconds, btn) {
+            vocabDuration = seconds;
+            document.querySelectorAll('.vocab-time-btn').forEach(b => {
+                b.className = 'vocab-time-btn py-2 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
+            });
+            btn.className = 'vocab-time-btn py-2 rounded-xl text-sm font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition';
+        }
+
+        function selectQuizCount(count, btn) {
+            quizCount = count;
+            document.querySelectorAll('.quiz-count-btn').forEach(b => {
+                b.className = 'quiz-count-btn py-2 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
+            });
+            btn.className = 'quiz-count-btn py-2 rounded-xl text-sm font-bold border-2 border-sky-500 bg-sky-50 text-sky-700 transition';
+        }
+
+        // ==================== 1. โหมดคำศัพท์ (สไตล์ชาเย็น) ====================
+        function prepareVocabGame() {
+            initAudio();
+            lastMode = 'vocab';
+
+            // ขอสิทธิ์ใช้เซนเซอร์สำหรับ iOS 13+
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(response => {
+                        if (response === 'granted') {
+                            document.getElementById('sensor-status').textContent = '📱 เปิดใช้งานเซนเซอร์เอียงจอแล้ว!';
+                        } else {
+                            document.getElementById('sensor-status').textContent = '⚠️ ไม่ได้อนุญาตเซนเซอร์ (ใช้ปุ่มแตะซ้าย/ขวาแทน)';
+                        }
+                        startCountdown();
+                    })
+                    .catch(() => {
+                        document.getElementById('sensor-status').textContent = '📱 ใช้ปุ่มแตะซ้าย/ขวา เพื่อเล่น';
+                        startCountdown();
+                    });
+            } else {
+                startCountdown();
+            }
+        }
+
+        function startCountdown() {
+            showView('view-countdown');
+            let count = 3;
+            const numEl = document.getElementById('countdown-number');
+            numEl.textContent = count;
+            sfxBeep();
+
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    numEl.textContent = count;
+                    numEl.classList.remove('animate-pop');
+                    void numEl.offsetWidth; // รีสตาร์ท animation
+                    numEl.classList.add('animate-pop');
+                    sfxBeep();
+                } else {
+                    clearInterval(countdownInterval);
+                    sfxGo();
+                    startVocabGame();
+                }
+            }, 1000);
+        }
+
+        function cancelVocabGame() {
+            clearInterval(countdownInterval);
+            goHome();
+        }
+
+        function startVocabGame() {
+            vocabQueue = shuffle(VOCAB_DATA);
+            vocabCurrentIndex = 0;
+            vocabScore = 0;
+            vocabHistory = [];
+            vocabTimeLeft = vocabDuration;
+            vocabActive = true;
+            actionLock = false;
+            tiltNeutral = true;
+
+            document.getElementById('vocab-score').textContent = vocabScore;
+            document.getElementById('vocab-timer').textContent = vocabTimeLeft;
+            const gameEl = document.getElementById('view-vocab-game');
+            gameEl.className = 'fixed inset-0 z-40 bg-sky-500 text-white flex flex-col select-none-all state-transition';
+
+            showView('view-vocab-game');
+            renderCurrentVocab();
+
+            // เริ่มดักจับเซนเซอร์
+            window.addEventListener('deviceorientation', handleDeviceOrientation);
+
+            // นับเวลาถอยหลัง
+            clearInterval(vocabTimerInterval);
+            vocabTimerInterval = setInterval(() => {
+                vocabTimeLeft--;
+                document.getElementById('vocab-timer').textContent = vocabTimeLeft;
+                if (vocabTimeLeft <= 5 && vocabTimeLeft > 0) {
+                    sfxBeep();
+                }
+                if (vocabTimeLeft <= 0) {
+                    endVocabGame();
+                }
+            }, 1000);
+        }
+
+        function renderCurrentVocab() {
+            // หากคำศัพท์หมดก่อนเวลา ให้สุ่มชุดใหม่
+            if (vocabCurrentIndex >= vocabQueue.length) {
+                vocabQueue = shuffle(VOCAB_DATA);
+                vocabCurrentIndex = 0;
+            }
+            const item = vocabQueue[vocabCurrentIndex];
+            document.getElementById('vocab-word-main').textContent = item.en;
+            document.getElementById('vocab-word-sub').textContent = `(${item.th})`;
+        }
+
+        function handleVocabAction(type) {
+            if (!vocabActive || actionLock) return;
+            actionLock = true;
+            tiltNeutral = false;
+
+            const currentWord = vocabQueue[vocabCurrentIndex];
+            const gameEl = document.getElementById('view-vocab-game');
+            const labelEl = document.getElementById('vocab-feedback-label');
+
+            if (type === 'correct') {
+                vocabScore++;
+                document.getElementById('vocab-score').textContent = vocabScore;
+                vocabHistory.push({ ...currentWord, status: 'correct' });
+                gameEl.classList.remove('bg-sky-500', 'bg-amber-500');
+                gameEl.classList.add('bg-emerald-500');
+                labelEl.textContent = '✅ ถูกต้อง!';
+                labelEl.style.opacity = '1';
+                sfxCorrect();
+            } else {
+                vocabHistory.push({ ...currentWord, status: 'skip' });
+                gameEl.classList.remove('bg-sky-500', 'bg-emerald-500');
+                gameEl.classList.add('bg-amber-500');
+                labelEl.textContent = '⏭️ ข้าม';
+                labelEl.style.opacity = '1';
+                sfxSkip();
+            }
+
+            setTimeout(() => {
+                if (!vocabActive) return;
+                vocabCurrentIndex++;
+                renderCurrentVocab();
+                gameEl.classList.remove('bg-emerald-500', 'bg-amber-500');
+                gameEl.classList.add('bg-sky-500');
+                labelEl.style.opacity = '0';
+                actionLock = false;
+            }, 550);
+        }
+
+        // ตรวจจับการเอียงโทรศัพท์ (แนวนอนบนหน้าผาก)
+        function handleDeviceOrientation(event) {
+            if (!vocabActive || event.gamma === null) return;
+            // ค่า gamma เมื่อถือมือถือแนวนอนไว้ที่หน้าผาก:
+            // แนวตั้งตรงกลาง: ประมาณ -90 หรือ 90 องศา
+            // เอียงคว่ำหน้าจอลงพื้น / หงายหน้าจอขึ้นฟ้า: ค่า abs(gamma) จะลดลงเข้าใกล้ 0
+            const g = event.gamma;
+            const b = event.beta;
+
+            // รองรับทั้งการจับแนวนอนด้านซ้ายและขวา
+            if (Math.abs(g) > 65 || Math.abs(b) > 75 && Math.abs(b) < 105) {
+                tiltNeutral = true;
+            }
+
+            if (!tiltNeutral || actionLock) return;
+
+            // ตรวจสอบการก้ม/เงยหน้าจอผ่านค่า gamma (เหมาะกับการเล่นแนวนอน)
+            if (g < -10 && g > -50) {
+                handleVocabAction('correct'); // คว่ำลง
+            } else if (g > 10 && g < 50) {
+                handleVocabAction('skip'); // หงายขึ้น
+            }
+        }
+
+        function endVocabGame() {
+            vocabActive = false;
+            clearInterval(vocabTimerInterval);
+            window.removeEventListener('deviceorientation', handleDeviceOrientation);
+            sfxEnd();
+
+            document.getElementById('summary-subtitle').textContent = `โหมดคำศัพท์ (เวลา ${vocabDuration} วินาที)`;
+            document.getElementById('summary-score').textContent = vocabScore;
+            document.getElementById('summary-total').textContent = `คะแนน (จาก ${vocabHistory.length} คำ)`;
+            document.getElementById('summary-list-title').innerHTML = '<span>📋</span> สรุปรายการคำศัพท์ที่เล่นไป';
+
+            const container = document.getElementById('summary-list-container');
+            container.innerHTML = '';
+
+            if (vocabHistory.length === 0) {
+                container.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มีคำศัพท์ที่ถูกบันทึกในรอบนี้</p>';
+            } else {
+                vocabHistory.forEach(item => {
+                    const isCorrect = item.status === 'correct';
+                    const card = document.createElement('div');
+                    card.className = `flex items-center justify-between p-3.5 rounded-2xl border ${isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`;
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-800">${item.en}</div>
+                            <div class="text-sm text-slate-600">${item.th}</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isCorrect ? 'bg-emerald-200 text-emerald-800' : 'bg-amber-200 text-amber-800'}">
+                            ${isCorrect ? '✅ ถูก' : '⏭️ ข้าม'}
+                        </span>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+
+            showView('view-summary');
+        }
+
+        // ==================== 2. โหมดคำถาม (QUIZ) ====================
+        function startQuizGame() {
+            initAudio();
+            lastMode = 'quiz';
+            quizQueue = shuffle(QUIZ_DATA).slice(0, quizCount);
+            quizCurrentIndex = 0;
+            quizScore = 0;
+            quizHistory = [];
+
+            showView('view-quiz-game');
+            renderCurrentQuiz();
+        }
+
+        function renderCurrentQuiz() {
+            const total = quizQueue.length;
+            const current = quizQueue[quizCurrentIndex];
+
+            document.getElementById('quiz-progress-text').textContent = `${quizCurrentIndex + 1} / ${total}`;
+            document.getElementById('quiz-score-live').textContent = quizScore;
+            document.getElementById('quiz-progress-bar').style.width = `${((quizCurrentIndex + 1) / total) * 100}%`;
+
+            document.getElementById('quiz-question-text').textContent = current.q;
+            document.getElementById('quiz-answer-text').textContent = current.a;
+            document.getElementById('quiz-answer-box').classList.add('hidden');
+            document.getElementById('btn-show-answer').classList.remove('hidden');
+        }
+
+        function toggleQuizAnswer() {
+            document.getElementById('quiz-answer-box').classList.remove('hidden');
+            document.getElementById('btn-show-answer').classList.add('hidden');
+        }
+
+        function answerQuiz(isCorrect) {
+            const current = quizQueue[quizCurrentIndex];
+            if (isCorrect) {
+                quizScore++;
+                sfxCorrect();
+            } else {
+                sfxSkip();
+            }
+            quizHistory.push({ ...current, correct: isCorrect });
+
+            quizCurrentIndex++;
+            if (quizCurrentIndex >= quizQueue.length) {
+                endQuizGame();
+            } else {
+                renderCurrentQuiz();
+            }
+        }
+
+        function endQuizGame() {
+            sfxEnd();
+            document.getElementById('summary-subtitle').textContent = `โหมดคำถาม (${quizQueue.length} ข้อ)`;
+            document.getElementById('summary-score').textContent = quizScore;
+            document.getElementById('summary-total').textContent = `/ ${quizQueue.length} คะแนน`;
+            document.getElementById('summary-list-title').innerHTML = '<span>📚</span> เฉลยและทบทวนความรู้';
+
+            const container = document.getElementById('summary-list-container');
+            container.innerHTML = '';
+
+            quizHistory.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border-2 ${item.correct ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'}`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <span class="font-bold text-slate-800 text-sm sm:text-base">${idx + 1}. ${item.q}</span>
+                        <span class="shrink-0 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${item.correct ? 'bg-emerald-200 text-emerald-800' : 'bg-amber-200 text-amber-800'}">
+                            ${item.correct ? 'ถูก' : 'ผิด/ข้าม'}
+                        </span>
+                    </div>
+                    <div class="bg-white/90 rounded-xl p-3 text-sm text-emerald-900 border border-teal-100">
+                        <strong class="text-emerald-700">เฉลย:</strong> ${item.a}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            showView('view-summary');
+        }
+    </script>
+</body>
+</html>
